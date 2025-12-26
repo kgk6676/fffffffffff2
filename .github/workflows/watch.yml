@@ -1,0 +1,38 @@
+name: Watch FF2 Updates
+
+on:
+  schedule:
+    # runs every 5 minutes
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check for update
+        run: |
+          DATA=$(curl -s https://games.roblox.com/v1/games?universeIds=8204899140)
+          UPDATED=$(echo $DATA | jq -r '.data[0].updated')
+
+          if [ -f last.txt ]; then
+            LAST=$(cat last.txt)
+            if [ "$UPDATED" != "$LAST" ]; then
+              curl -H "Content-Type: application/json" \
+                -d '{"content":"🏈 **FF2 UPDATED**"}' \
+                https://discord.com/api/webhooks/1453954773026869330/XKN-g9yen7I0_B3MbreywysZwsQOqnprNtYWHst1-aO7ljtxFBnFOzSGNZ7uIVogPDl2
+            fi
+          fi
+
+          echo "$UPDATED" > last.txt
+      - name: Upload last.txt
+        uses: actions/upload-artifact@v3
+        with:
+          name: last-update
+          path: last.txt
+
+      - name: Download last.txt on next run
+        uses: actions/download-artifact@v3
+        with:
+          name: last-update
+          path: ./
